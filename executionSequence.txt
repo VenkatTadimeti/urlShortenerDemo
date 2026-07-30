@@ -1,0 +1,7 @@
+/opsx:explore Lets generate a URL shortener. I want to give a long url and get a short URL which is unique for the long URL. At a minimum I want to achieve the following
+- A post API to shorten that takes a long URL and returns a shortcode
+- A get URL that takes this shortcode and redirects to the original URL
+- A demonstrator page that uses both these URLs as a quick validator for end to end run demo
+- I want this to run entirely from a local space, so choose a DB that can execute locally like SQL Lite 
+Lets explore
+

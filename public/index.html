@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>URL Shortener Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; }
+    form { display: flex; gap: 0.5rem; }
+    input[type="text"] { flex: 1; padding: 0.5rem; font-size: 1rem; }
+    button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
+    #result { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; }
+    #result.success { background: #e6f4ea; }
+    #result.error { background: #fce8e6; }
+    #result a { font-weight: 600; }
+    code { background: #f1f1f1; padding: 0.1rem 0.35rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>URL Shortener</h1>
+  <form id="shorten-form">
+    <input type="text" id="url-input" placeholder="https://example.com/some/long/path" required />
+    <button type="submit">Shorten</button>
+  </form>
+  <div id="result" hidden></div>
+
+  <script>
+    const form = document.getElementById('shorten-form');
+    const urlInput = document.getElementById('url-input');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      result.hidden = true;
+      result.className = '';
+
+      try {
+        const response = await fetch('/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: urlInput.value }),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          result.className = 'error';
+          result.textContent = data.error || 'Something went wrong.';
+        } else {
+          result.className = 'success';
+          result.innerHTML =
+            'Original URL: ' + data.originalUrl + '<br>' +
+            'Short code: <code>' + data.code + '</code><br>' +
+            'Short URL: <a href="/' + data.code + '" target="_blank">' + data.shortUrl + '</a>';
+        }
+      } catch (err) {
+        result.className = 'error';
+        result.textContent = 'Request failed: ' + err.message;
+      }
+
+      result.hidden = false;
+    });
+  </script>
+</body>
+</html>
