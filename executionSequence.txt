@@ -22,3 +22,7 @@ i want to make sure that the storage of the analytics data has minimal effect on
 Once the above is done, I want to add an endpoint that gets me the analytics data. for each shortcode we have, it should return the shortcode, total clicks, average clicks in last 30 days
 
 Then i need one sample page where i can display this analytics, it can redirect as a url from the demo page we created.
+
+
+=========================================
+/opsx:explore this code needs to production-ready, can we make it production ready before we deploy it?
