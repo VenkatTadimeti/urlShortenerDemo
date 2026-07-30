@@ -173,6 +173,39 @@ verifies the constraint holds in the shipped code.
 
 ---
 
+## 7. Helmet's default CSP silently broke both demo pages' inline scripts
+
+**Caught by:** user-caught (found by running the app, not by any automated test)
+
+**What happened:** After `add-production-hardening` shipped `helmet()` with its default
+configuration, both `public/index.html` and `public/analytics.html` appeared to hang on
+"Loading…" indefinitely. The engineer reported this; initial investigation suspected a timing
+issue (server not ready yet) and ruled that out via a fresh-clone reproduction that worked
+correctly from the command line. The engineer then reported the same symptom persisting in
+the browser after confirming the server had started.
+
+**Root cause:** Both demo pages used inline `<script>` tags for all of their client-side logic.
+Helmet's default Content-Security-Policy sets `script-src 'self'`, which blocks inline scripts
+from executing at all (no nonce or hash was present to allowlist them). The pages' HTML and
+CSS rendered correctly — only the JavaScript silently failed to run, which is why the API
+worked fine when tested directly with `curl` but the pages themselves never called it.
+
+**Resolution:** Both inline scripts were extracted to external files (`public/index.js`,
+`public/analytics.js`), referenced via `<script src="...">`. This satisfies the default CSP's
+`script-src 'self'` as-is — no CSP relaxation (`'unsafe-inline'`) was needed, since externally
+hosted same-origin scripts are exactly what `'self'` already permits. Verified against a live
+instance: both scripts return 200 with the correct content type, and the CSP header is
+unchanged (still strict, no `unsafe-inline`).
+
+**Note:** This was a real regression that shipped in the `add-production-hardening` change and
+was only found afterward through actual manual use of the app, not by the test suite or the
+"manually verify" step performed at the time (which checked headers were present, not that the
+demo pages' own scripts still executed under them). `FINAL_ENGINEERING_SUMMARY.md`'s risk entry
+for "helmet defaults may be stricter than a demo needs" is updated to reflect that this
+specific risk did materialize, rather than remaining marked as untested.
+
+---
+
 ## Summary
 
 | # | What | Caught by | Outcome |
@@ -183,8 +216,11 @@ verifies the constraint holds in the shipped code.
 | 4 | Windows SIGINT not deliverable in test | Self-caught (via direct experimentation) | **Engineer instructed** to accept as a documented limitation and stop chasing it |
 | 5 | IP-per-click drill-down design | **User-caught** | Rejected outright by engineer, feature dropped |
 | 6 | Global rate limiter (design-time) | **Engineer's stated constraint** | Redirect-path-must-stay-unlimited rule ruled it out before implementation |
+| 7 | Helmet CSP blocked both demo pages' inline scripts | **User-caught** (found by using the app) | Scripts extracted to external files; CSP kept strict |
 
-Four of six entries (1, 2, 4, 6) involved the engineer directly setting the constraint or
-making the final call once the AI surfaced a diagnosis, option set, or defect. One (5) was the
-engineer overriding an AI recommendation outright. One (3) was a self-corrected testing detail
-resolved without engineer input.
+Four of seven entries (1, 2, 4, 6) involved the engineer directly setting the constraint or
+making the final call once the AI surfaced a diagnosis, option set, or defect. Two (5, 7) were
+the engineer catching a problem directly — one an AI recommendation rejected outright, one a
+real regression found through actual use of the app that the test suite and manual-verification
+step at the time had not caught. One (3) was a self-corrected testing detail resolved without
+engineer input.

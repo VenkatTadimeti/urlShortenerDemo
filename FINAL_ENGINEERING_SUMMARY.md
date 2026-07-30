@@ -52,8 +52,10 @@ rationale in a `design.md`, not just a memory of a conversation.
 **Tests** (`tests/`): `shorten.test.ts`, `redirect.test.ts`, `analytics.test.ts`,
 `hardening.test.ts` — 25 tests total, all passing as of the last full run.
 
-**Demo pages** (`public/`): `index.html` (shorten form + link listing), `analytics.html`
-(per-shortcode click stats).
+**Demo pages** (`public/`): `index.html` + `index.js` (shorten form + link listing),
+`analytics.html` + `analytics.js` (per-shortcode click stats). Client-side logic lives in
+external `.js` files, not inline `<script>` tags, to satisfy the default Content-Security-Policy
+set by `helmet`.
 
 **Supporting documentation**: `README.md` (setup/run instructions, env vars, audit status),
 `ARCHITECTURE.md` (components, tools, execution approach, control flow, key decisions),
@@ -74,7 +76,7 @@ here, with what was actually tested versus accepted without testing:
 | Repeated clicks from the same reload inflate counts (no dedup/bot-filtering) | Accepted — out of scope | Not tested; explicitly out of scope |
 | `req.ip` shows `127.0.0.1`/`::1` for all local testing | Expected, not a bug | Observed directly during manual verification |
 | In-memory rate-limit store resets on every process restart | Accepted — single-instance app, no shared state needed | Not tested; follows directly from the single-instance constraint |
-| `helmet` defaults may be stricter than a demo needs | Accepted, tunable later if an issue surfaces | Verified headers are present via test; no header-by-header review performed |
+| `helmet` defaults may be stricter than a demo needs | Materialized: default CSP (`script-src 'self'`) blocked both demo pages' inline scripts, found through manual use after shipping | Fixed by extracting inline scripts to external `.js` files, keeping the strict CSP intact |
 | Structured logs go to stdout only, no aggregation/rotation | Accepted — no operational infrastructure in scope | Verified log lines are emitted correctly via test and manual run; rotation not applicable |
 | `SIGTERM`/`SIGINT` end-to-end delivery cannot be verified via automated test on Windows | `gracefulShutdown` tested directly as a function, independent of signal delivery | Confirmed via isolated repro that Windows does not deliver a catchable signal via `child_process.kill()`; shutdown logic itself covered by unit tests |
 

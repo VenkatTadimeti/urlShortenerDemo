@@ -58,8 +58,8 @@
 | `errors.ts` | `HttpError` — a typed error carrying an HTTP status, consumed by `errorHandler`. |
 | `rateLimit.ts` | `createRateLimiter(requestsPerMinute?)` factory — per-app-instance, not a shared singleton. |
 | `shutdown.ts` | `gracefulShutdown(server, db)` — closes the HTTP server, then the DB handle. |
-| `public/index.html` | Demo page: shorten form + table of all existing short links. |
-| `public/analytics.html` | Analytics page: table of per-shortcode click stats. |
+| `public/index.html` + `index.js` | Demo page: shorten form + table of all existing short links. Client logic is in `index.js` (external file, not inline), required by `helmet`'s default `script-src 'self'` CSP. |
+| `public/analytics.html` + `analytics.js` | Analytics page: table of per-shortcode click stats. Same external-script requirement as above. |
 
 ## Tools Used
 
