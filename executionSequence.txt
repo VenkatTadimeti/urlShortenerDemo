@@ -26,3 +26,5 @@ Then i need one sample page where i can display this analytics, it can redirect 
 
 =========================================
 /opsx:explore this code needs to production-ready, can we make it production ready before we deploy it?
+
+Out of all options proposed I just selected Hardening/Rate Limiting/ error handling/request auditing for sake of this excercise.
