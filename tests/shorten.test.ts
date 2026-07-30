@@ -1,14 +1,14 @@
 import request from 'supertest';
 import { Express } from 'express';
 import { createApp } from '../src/app';
-import { createDb, UrlStore } from '../src/db';
+import { ClickStore, createDb, UrlStore } from '../src/db';
 
 describe('POST /shorten', () => {
   let app: Express;
 
   beforeEach(() => {
     const db = createDb(':memory:');
-    app = createApp(new UrlStore(db));
+    app = createApp(new UrlStore(db), new ClickStore(db));
   });
 
   it('returns 201 and a unique code for a new URL', async () => {

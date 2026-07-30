@@ -1,14 +1,14 @@
 import request from 'supertest';
 import { Express } from 'express';
 import { createApp } from '../src/app';
-import { createDb, UrlStore } from '../src/db';
+import { ClickStore, createDb, UrlStore } from '../src/db';
 
 describe('GET /:shortcode', () => {
   let app: Express;
 
   beforeEach(() => {
     const db = createDb(':memory:');
-    app = createApp(new UrlStore(db));
+    app = createApp(new UrlStore(db), new ClickStore(db));
   });
 
   it('redirects to the original URL for a known code', async () => {

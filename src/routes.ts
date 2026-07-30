@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { UrlStore } from './db';
+import { ClickStore, UrlStore } from './db';
 import { shortenRequestSchema } from './schema';
 import { shortenUrl } from './shortener';
 
-export function createRouter(store: UrlStore): Router {
+export function createRouter(store: UrlStore, clickStore: ClickStore): Router {
   const router = Router();
 
   router.post('/shorten', (req, res) => {
@@ -21,6 +21,12 @@ export function createRouter(store: UrlStore): Router {
     });
   });
 
+  router.get('/analytics', (req, res) => {
+    const urls = store.listAll();
+    const stats = urls.map((url) => ({ ...clickStore.getStats(url.code), longUrl: url.long_url }));
+    res.json(stats);
+  });
+
   router.get('/:shortcode', (req, res) => {
     const record = store.findByCode(req.params.shortcode);
     if (!record) {
@@ -28,6 +34,16 @@ export function createRouter(store: UrlStore): Router {
       return;
     }
     res.redirect(302, record.long_url);
+
+    try {
+      clickStore.recordClick(record.code, {
+        referrer: req.get('referer'),
+        userAgent: req.get('user-agent'),
+        ip: req.ip,
+      });
+    } catch (err) {
+      console.error('failed to record click for', record.code, err);
+    }
   });
 
   return router;

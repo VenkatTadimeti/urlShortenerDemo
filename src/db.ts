@@ -16,6 +16,17 @@ const SCHEMA = `
     long_url   TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS clicks (
+    id         INTEGER PRIMARY KEY,
+    code       TEXT NOT NULL,
+    clicked_at TEXT NOT NULL DEFAULT (datetime('now')),
+    referrer   TEXT,
+    user_agent TEXT,
+    ip         TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_clicks_code ON clicks(code);
 `;
 
 export function createDb(dbPath: string): DatabaseSync {
@@ -37,11 +48,13 @@ export class UrlStore {
   private readonly findByLongUrlStmt;
   private readonly findByCodeStmt;
   private readonly insertStmt;
+  private readonly listAllStmt;
 
   constructor(private readonly db: DatabaseSync) {
     this.findByLongUrlStmt = db.prepare('SELECT * FROM urls WHERE long_url = ?');
     this.findByCodeStmt = db.prepare('SELECT * FROM urls WHERE code = ?');
     this.insertStmt = db.prepare('INSERT INTO urls (code, long_url) VALUES (?, ?)');
+    this.listAllStmt = db.prepare('SELECT * FROM urls ORDER BY id');
   }
 
   findByLongUrl(longUrl: string): UrlRecord | undefined {
@@ -52,6 +65,10 @@ export class UrlStore {
     return this.findByCodeStmt.get(code) as UrlRecord | undefined;
   }
 
+  listAll(): UrlRecord[] {
+    return this.listAllStmt.all() as unknown as UrlRecord[];
+  }
+
   insertUrl(code: string, longUrl: string): UrlRecord {
     try {
       this.insertStmt.run(code, longUrl);
@@ -59,6 +76,45 @@ export class UrlStore {
       throw toUniqueConstraintError(err);
     }
     return this.findByCode(code)!;
+  }
+}
+
+export interface ClickInput {
+  referrer?: string | null;
+  userAgent?: string | null;
+  ip?: string | null;
+}
+
+export interface ClickStats {
+  code: string;
+  totalClicks: number;
+  last30DaysClicks: number;
+}
+
+export class ClickStore {
+  private readonly insertStmt;
+  private readonly statsStmt;
+
+  constructor(private readonly db: DatabaseSync) {
+    this.insertStmt = db.prepare(
+      'INSERT INTO clicks (code, referrer, user_agent, ip) VALUES (?, ?, ?, ?)',
+    );
+    this.statsStmt = db.prepare(
+      `SELECT
+         COUNT(*) AS totalClicks,
+         COUNT(CASE WHEN clicked_at >= datetime('now', '-30 days') THEN 1 END) AS last30DaysClicks
+       FROM clicks
+       WHERE code = ?`,
+    );
+  }
+
+  recordClick(code: string, input: ClickInput = {}): void {
+    this.insertStmt.run(code, input.referrer ?? null, input.userAgent ?? null, input.ip ?? null);
+  }
+
+  getStats(code: string): ClickStats {
+    const row = this.statsStmt.get(code) as { totalClicks: number; last30DaysClicks: number };
+    return { code, totalClicks: row.totalClicks, last30DaysClicks: row.last30DaysClicks };
   }
 }
 

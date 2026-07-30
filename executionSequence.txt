@@ -1,3 +1,4 @@
+Green field prompt
 /opsx:explore Lets generate a URL shortener. I want to give a long url and get a short URL which is unique for the long URL. At a minimum I want to achieve the following
 - A post API to shorten that takes a long URL and returns a shortcode
 - A get URL that takes this shortcode and redirects to the original URL
@@ -5,3 +6,19 @@
 - I want this to run entirely from a local space, so choose a DB that can execute locally like SQL Lite 
 Lets explore
 
+I added later that I want to make sure that status 200/201 for success, 301 for redirect and 404 for notfound as success criteria
+====================================
+Brownfield prompt - 1
+
+/opsx:explore  lets add bare minimum click analytics. On every call of the shortcode get click url, I want to record it as a click. At a minimum I want to add 
+- the counter for a particular short link click
+- the timestamp of click
+- the origin or referrer of the click
+- the agent of the click
+- the IP of the click.
+The timestamp is mandatory but the others can be optional. I want to make sure that the redirect is success irrespective of analytics storage succeeds
+i want to make sure that the storage of the analytics data has minimal effect on the latency to have an optimal experience
+
+Once the above is done, I want to add an endpoint that gets me the analytics data. for each shortcode we have, it should return the shortcode, total clicks, average clicks in last 30 days
+
+Then i need one sample page where i can display this analytics, it can redirect as a url from the demo page we created.
