@@ -1,12 +1,27 @@
-import { Router } from 'express';
-import { ClickStore, UrlStore } from './db';
+import { DatabaseSync } from 'node:sqlite';
+import { Router, RequestHandler } from 'express';
+import { checkHealth, ClickStore, UrlStore } from './db';
+import { logger } from './logger';
 import { shortenRequestSchema } from './schema';
 import { shortenUrl } from './shortener';
 
-export function createRouter(store: UrlStore, clickStore: ClickStore): Router {
+export function createRouter(
+  store: UrlStore,
+  clickStore: ClickStore,
+  db: DatabaseSync,
+  rateLimiter: RequestHandler,
+): Router {
   const router = Router();
 
-  router.post('/shorten', (req, res) => {
+  router.get('/health', (req, res) => {
+    if (!checkHealth(db)) {
+      res.status(503).json({ status: 'error' });
+      return;
+    }
+    res.status(200).json({ status: 'ok' });
+  });
+
+  router.post('/shorten', rateLimiter, (req, res) => {
     const parsed = shortenRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'invalid request' });
@@ -21,7 +36,7 @@ export function createRouter(store: UrlStore, clickStore: ClickStore): Router {
     });
   });
 
-  router.get('/analytics', (req, res) => {
+  router.get('/analytics', rateLimiter, (req, res) => {
     const urls = store.listAll();
     const stats = urls.map((url) => ({ ...clickStore.getStats(url.code), longUrl: url.long_url }));
     res.json(stats);
@@ -42,7 +57,10 @@ export function createRouter(store: UrlStore, clickStore: ClickStore): Router {
         ip: req.ip,
       });
     } catch (err) {
-      console.error('failed to record click for', record.code, err);
+      logger.error('failed to record click', {
+        code: record.code,
+        message: err instanceof Error ? err.message : String(err),
+      });
     }
   });
 

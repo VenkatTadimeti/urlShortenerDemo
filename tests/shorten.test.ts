@@ -8,7 +8,7 @@ describe('POST /shorten', () => {
 
   beforeEach(() => {
     const db = createDb(':memory:');
-    app = createApp(new UrlStore(db), new ClickStore(db));
+    app = createApp(new UrlStore(db), new ClickStore(db), db, 10_000);
   });
 
   it('returns 201 and a unique code for a new URL', async () => {

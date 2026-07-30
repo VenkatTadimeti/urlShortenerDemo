@@ -8,7 +8,7 @@ describe('GET /:shortcode', () => {
 
   beforeEach(() => {
     const db = createDb(':memory:');
-    app = createApp(new UrlStore(db), new ClickStore(db));
+    app = createApp(new UrlStore(db), new ClickStore(db), db, 10_000);
   });
 
   it('redirects to the original URL for a known code', async () => {

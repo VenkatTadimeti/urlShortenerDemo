@@ -14,7 +14,7 @@ describe('click analytics', () => {
     db = createDb(':memory:');
     store = new UrlStore(db);
     clickStore = new ClickStore(db);
-    app = createApp(store, clickStore);
+    app = createApp(store, clickStore, db, 10_000);
   });
 
   it('still redirects successfully even if click recording throws', async () => {

@@ -38,6 +38,15 @@ export function createDb(dbPath: string): DatabaseSync {
   return db;
 }
 
+export function checkHealth(db: DatabaseSync): boolean {
+  try {
+    db.prepare('SELECT 1').get();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class UniqueConstraintError extends Error {
   constructor(public readonly column: 'code' | 'long_url') {
     super(`unique constraint violated on ${column}`);
